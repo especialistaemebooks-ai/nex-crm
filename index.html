@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nex CRM</title>
+<meta name="theme-color" content="#00a862">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de trabalho do dono do negócio, direta e calma
+   IDEA: o quadro de vendas na parede da loja, cada contato um cartão que anda até "Fechou"
+   PICTURE: o próprio quadro de etapas, com o total vendido numa faixa verde
+   COLOUR and TYPE: branco, tinta #0b0b10, verde sinal #00a862 só para dinheiro e venda; Space Grotesk + Inter
+   LAYOUT: login simples; no app, barra, números, "chamar hoje", quadro de lado, relatórios */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d0c);--ink:light-dark(#0b0b10,#eef2ef);--mute:light-dark(#5b6360,#9aa49f);--line:light-dark(#e6e9e7,#232826);--card:light-dark(#fff,#141816);--col:light-dark(#f4f6f5,#111412);--green:#00a862;--mist:light-dark(#eafaf2,#0d2318);--soft:light-dark(#b9e8d2,#1d5a3d);--red:light-dark(#c62828,#ff6b6b);--amber:light-dark(#9a5400,#f0b35a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,.card:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.small{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.porta{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.porta .arte{background:var(--green);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:24px;overflow:hidden}
+.porta .arte h1{font-size:clamp(32px,4.5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.porta .arte p{max-width:30em;margin:0;opacity:.92}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:460px}
+.mini div{background:#ffffff22;border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start;min-height:150px}
+.mini b{font-size:13px;font-weight:600}
+.mini i{display:block;height:34px;border-radius:8px;background:#fff;box-shadow:0 2px 0 #0002}
+.mini i.s{opacity:.75}
+.porta form{align-self:center;justify-self:center;width:min(400px,92vw);display:grid;gap:12px;padding:32px 0}
+.porta form h2{margin:0;font-size:26px}
+.porta label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.porta input{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px}
+.link{background:none;border:0;padding:0;min-height:36px;color:var(--green);font-weight:600;text-align:left}
+.msg{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--mist)}
+.msg.err{background:light-dark(#fdecec,#2c1212);color:var(--red)}
+@media(max-width:760px){.porta{grid-template-columns:1fr;grid-template-rows:auto 1fr}.porta .arte{min-height:auto;padding:28px 20px}.porta form{align-self:start;padding-top:24px}.mini{display:none}}
+</style>
+<section class="porta" id="telaLogin" hidden>
+  <div class="arte">
+    <div><h1 class="appNome">Nex CRM</h1><p style="font-size:19px;font-weight:600;margin-bottom:8px">Marketing que gera leads. Tecnologia que vende imóveis.</p><p>Todos os contatos dos anúncios num só lugar: quem chamou, em que pé está cada conversa e quanto já foi vendido.</p><p class="small" style="color:#fff;opacity:.8;margin-top:10px">Nex Marketing Imobiliário</p></div>
+    <div class="mini" aria-hidden="true"><div><b>Novo</b><i></i><i class="s"></i><i class="s"></i></div><div><b>Em conversa</b><i></i><i class="s"></i></div><div><b>Fechou</b><i></i></div></div>
+  </div>
+  <form id="fLogin">
+    <h2 id="lTit">Entrar</h2>
+    <label id="lNomeL" hidden>Seu nome<input id="lNome" autocomplete="name"></label>
+    <label>E-mail<input id="lEmail" type="email" required autocomplete="email"></label>
+    <label id="lSenhaL">Senha<input id="lSenha" type="password" minlength="6" autocomplete="current-password"></label>
+    <div id="lMsg" class="msg" hidden role="status"></div>
+    <button class="pri" type="submit" id="lBtn">Entrar</button>
+    <button type="button" class="link" id="lTroca">Não tem conta? Criar conta</button>
+    <button type="button" class="link" id="lEsq">Esqueci a senha</button>
+    <p class="small" id="lDemo" hidden>Modo demonstração: os dados ficam só neste aparelho. Qualquer e-mail e senha entram.</p>
+  </form>
+</section>
+
+<section class="porta" id="telaEmpresa" hidden>
+  <div class="arte"><div><h1>Falta só a sua empresa</h1><p>Se você é o dono, crie a empresa. Se alguém da equipe já criou, peça o código de convite e entre com ele.</p></div></div>
+  <form id="fEmp">
+    <h2>Criar minha empresa</h2>
+    <label>Nome da empresa<input id="eNome" placeholder="Ex.: Imobiliária Exemplo"></label>
+    <button class="pri" type="button" id="eCriar">Criar empresa</button>
+    <h2 style="margin-top:18px;font-size:20px">Ou entrar com código</h2>
+    <label>Código de convite<input id="eCod" placeholder="Ex.: A1B2C3" autocapitalize="characters"></label>
+    <button type="button" id="eEntrar">Entrar na empresa</button>
+    <div id="eMsg" class="msg" hidden role="status"></div>
+    <button type="button" class="link" id="eSair">Sair</button>
+  </form>
+</section>
+
+<div id="telaApp" hidden>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:8px}
+.top h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;text-wrap:balance}
+.top .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;max-width:220px}
+#aviso{display:none;margin:0 max(4vw,16px) 8px;padding:10px 14px;border-radius:10px;background:light-dark(#fff4e5,#2a1d08);color:var(--amber);font-size:14px}
+#instalar{margin:0 max(4vw,16px) 8px;padding:10px 14px;border-radius:10px;background:var(--mist);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#instalar span{flex:1 1 220px}
+</style>
+<header class="band top">
+  <div>
+    <h1 id="nome">Minha empresa</h1>
+    <span class="small"><span class="appNome">Nex CRM</span> · <span id="quem"></span></span>
+  </div>
+  <div class="acts">
+    <select id="selEmp" aria-label="Trocar de empresa" hidden></select>
+    <button id="cfgBtn" type="button">Ajustes</button>
+    <button class="pri" id="novoBtn" type="button">+ Novo contato</button>
+  </div>
+</header>
+<p id="aviso" role="status"></p>
+<div id="instalar" hidden><span id="instTxt">Instale o app no celular para abrir com um toque.</span><button type="button" id="instBtn" class="pri">Instalar</button><button type="button" id="instX">Agora não</button></div>
+
+<style>
+.kpis{display:grid;grid-template-columns:1.4fr repeat(4,minmax(0,1fr));border-block:1px solid var(--line)}
+.kpi{padding:16px max(2vw,14px);border-inline-start:1px solid var(--line)}
+.kpi:first-child{border:0;background:var(--green);color:#fff}
+.kpi .num{font-size:clamp(26px,3.4vw,40px);line-height:1.1;white-space:nowrap}
+.kpi .lab{font-size:13px;opacity:.85}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:first-child{grid-column:1/-1}.kpi:nth-child(2),.kpi:nth-child(4){border-inline-start:0}.kpi{border-top:1px solid var(--line)}}
+</style>
+<section class="kpis" aria-label="Resumo do mês">
+  <div class="kpi"><div class="num" id="kVend">R$ 0</div><div class="lab" id="kVendLab">Vendido este mês</div></div>
+  <div class="kpi"><div class="num" id="kNovos">0</div><div class="lab">Contatos novos no mês</div></div>
+  <div class="kpi"><div class="num" id="kPrev">R$ 0</div><div class="lab">Em negociação (aberto)</div></div>
+  <div class="kpi"><div class="num" id="kFech">0</div><div class="lab">Fecharam no mês</div></div>
+  <div class="kpi"><div class="num" id="kTaxa">0%</div><div class="lab">De cada 100 contatos, fecham</div></div>
+</section>
+
+<style>
+.hoje{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.hoje h2{font-size:18px;margin:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;background:var(--card);font-size:14px}
+.chip.late{border-color:var(--red)}
+.chip button{min-height:36px;padding:0 12px;border-radius:999px;font-size:14px}
+</style>
+<section class="band" style="padding-bottom:4px" aria-label="Quem chamar hoje">
+  <div class="hoje"><h2>Chamar hoje</h2><span class="small" id="hojeInfo"></span></div>
+  <div class="chips" id="hojeLista"></div>
+</section>
+
+<style>
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+.tools input{flex:1 1 220px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,1fr);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px max(4vw,16px) 16px}
+.colu{scroll-snap-align:start;background:var(--col);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:240px;transition:background .15s}
+.colu.over{background:var(--mist);outline:2px dashed var(--green)}
+.colu>header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 4px 6px;border-bottom:3px solid var(--c)}
+.colu>header b{font-family:"Space Grotesk",sans-serif}
+.colu>header span{font-size:13px;color:var(--mute);white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.card:hover{border-color:var(--mute)}
+.card.drag{opacity:.4}
+.card .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card .t b{overflow-wrap:anywhere}
+.v{white-space:nowrap;font-weight:600;color:var(--green)}
+.card .i{font-size:14px;color:var(--mute)}
+.m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag.late{color:var(--red);border-color:var(--red)}
+.tag.stuck{color:var(--amber);border-color:var(--amber)}
+.tag.lbl{background:var(--mist);border-color:transparent}
+.card .a{display:flex;gap:6px;margin-top:2px}
+.card .a a,.card .a select{min-height:40px;font-size:14px;border-radius:9px}
+.card .a a{display:inline-flex;align-items:center;padding:0 12px;background:var(--mist);color:var(--ink);text-decoration:none;border:1px solid var(--line)}
+.card .a select{border:1px solid var(--line);background:var(--card);padding:0 8px;flex:1}
+.vazio{font-size:14px;color:var(--mute);padding:8px 4px}
+</style>
+<section aria-label="Quadro de vendas">
+  <div class="band tools" style="padding-block:6px">
+    <input id="busca" type="search" placeholder="Buscar nome, telefone, interesse ou etiqueta" aria-label="Buscar">
+    <select id="fOrig" aria-label="Filtrar por origem"></select>
+    <select id="fResp" aria-label="Filtrar por responsável"></select>
+  </div>
+  <div class="board" id="board"></div>
+</section>
+
+<style>
+.rel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,40px);border-top:1px solid var(--line)}
+.rel h2{font-size:19px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.bar{height:12px;background:var(--col);border-radius:6px;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--soft)}
+.bar i+i{background:var(--green)}
+.row .n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.rodape{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);align-items:center}
+@media(max-width:900px){.rel{grid-template-columns:1fr}}
+</style>
+<section class="band rel">
+  <div><h2>Funil: quantos chegam em cada etapa</h2><div id="rFunil"></div></div>
+  <div><h2>De onde vêm os contatos</h2><div id="rOrig"></div><p class="small">Barra clara: contatos. Verde: fecharam.</p></div>
+  <div><h2>Por que perdemos</h2><div id="rPerda"></div><h2 style="margin-top:18px">Vendas por pessoa</h2><div id="rResp"></div></div>
+</section>
+<footer class="band rodape"><span class="small" id="modoTxt"></span><button type="button" id="sairBtn">Sair</button></footer>
+</div>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.f{display:grid;gap:12px;padding:20px}
+.f h2{margin:0;font-size:22px}
+.f h3{margin:6px 0 0;font-size:16px}
+.f label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.f input,.f select,.f textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-weight:400}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.bt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.del{margin-inline-end:auto;color:var(--red)}
+.msgs{display:flex;flex-wrap:wrap;gap:6px}
+.msgs a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:999px;background:var(--mist);color:var(--ink);text-decoration:none;font-size:14px;border:1px solid var(--line)}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:220px;overflow:auto}
+.hist li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;font-size:14px;border-left:3px solid var(--line);padding-left:8px}
+.hist time{color:var(--mute);font-size:12px;white-space:nowrap}
+.addnota{display:flex;gap:8px}.addnota input{flex:1}
+.codigo{font-family:"Space Grotesk",sans-serif;font-size:28px;letter-spacing:.08em;background:var(--mist);border-radius:10px;padding:6px 14px;display:inline-block}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+</style>
+<dialog id="dlg">
+  <form class="f" id="frm">
+    <h2 id="dTit">Novo contato</h2>
+    <label>Nome<input id="cNome" required autocomplete="off"></label>
+    <div class="two">
+      <label>WhatsApp / telefone<input id="cTel" inputmode="tel" placeholder="(11) 98888-7777"></label>
+      <label>Veio de onde<select id="cOrig"></select></label>
+    </div>
+    <label>O que procura<input id="cInt" placeholder="Ex.: casa de 2 quartos até R$ 350 mil"></label>
+    <div class="two">
+      <label>Etapa<select id="cEt"></select></label>
+      <label>Valor (R$)<input id="cVal" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <div class="two">
+      <label>Próximo contato<input id="cProx" type="date"></label>
+      <label>Responsável<select id="cResp"></select></label>
+    </div>
+    <label>Etiquetas (separe por vírgula)<input id="cTags" placeholder="Ex.: quente, financiamento, FGTS"></label>
+    <label id="lMot" hidden>Por que perdemos<select id="cMot"></select></label>
+    <label>Anotações fixas<textarea id="cObs" rows="2"></textarea></label>
+    <div id="extra" hidden>
+      <h3>Mandar mensagem pronta</h3>
+      <div class="msgs" id="msgs"></div>
+      <h3 style="margin-top:12px">Histórico</h3>
+      <div class="addnota"><input id="nota" placeholder="Anotar o que aconteceu (ex.: ligou, pediu fotos)"><button type="button" id="bNota">Anotar</button></div>
+      <ul class="hist" id="hist" style="margin-top:8px"></ul>
+    </div>
+    <div class="bt">
+      <button type="button" class="del" id="bDel" hidden>Apagar</button>
+      <button type="button" id="bCanc">Fechar</button>
+      <button type="submit" class="pri">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgMot">
+  <form class="f" id="frmMot">
+    <h2>Por que perdemos?</h2>
+    <label>Motivo<select id="mMot"></select></label>
+    <div class="bt"><button type="button" id="mCanc">Voltar</button><button class="pri" type="submit">Marcar como perdido</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgDel">
+  <form class="f" id="frmDel">
+    <h2>Apagar este contato?</h2>
+    <p class="small" style="font-size:15px;margin:0">Ele some do quadro para todo mundo e não dá para desfazer.</p>
+    <div class="bt"><button type="button" id="xCanc">Voltar</button><button class="pri" type="submit" style="background:var(--red);border-color:var(--red)">Apagar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgCfg">
+  <form class="f" id="frmCfg">
+    <h2>Ajustes</h2>
+    <div id="gCodBox"><p style="margin:0">Código para a equipe entrar nesta empresa:</p><span class="codigo" id="gCod"></span><p class="small" style="margin:4px 0 0">A pessoa cria a conta no app e digita esse código.</p></div>
+    <label>Nome da empresa<input id="gNome" required></label>
+    <h3>Nome das etapas</h3>
+    <p class="small" style="margin:0">Mude para o jeito do negócio. Ex.: dentista, "Consulta marcada"; imobiliária, "Visita marcada".</p>
+    <div class="two" id="gEt"></div>
+    <label>Equipe (nomes separados por vírgula)<input id="gEq" placeholder="Ex.: Robson, Daiane"></label>
+    <label>Meta de vendas do mês (R$)<input id="gMeta" inputmode="decimal" placeholder="0"></label>
+    <h3>Mensagens prontas</h3>
+    <p class="small" style="margin:0">Use {nome} para o nome do cliente e {empresa} para o nome da empresa.</p>
+    <div id="gMsg" style="display:grid;gap:10px"></div>
+    <div class="bt"><button type="button" id="gCanc">Cancelar</button><button class="pri" type="submit">Salvar ajustes</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgSenha">
+  <form class="f" id="frmSenha">
+    <h2>Criar senha nova</h2>
+    <label>Nova senha<input id="sNova" type="password" minlength="6" autocomplete="new-password" required></label>
+    <div id="sMsg" class="msg" hidden role="status"></div>
+    <div class="bt"><button class="pri" type="submit">Salvar senha</button></div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
