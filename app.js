@@ -3,13 +3,97 @@ const C=window.CRM_CONFIG||{},APP=C.APP_NAME||"Nex CRM";
 const DEMO=!(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&window.supabase);
 const KEYS=["novo","conversa","agendado","proposta","fechou","perdido"];
 const COR=["#7c8a84","#2f6fdb","#d98a00","#8a4fd1","#00a862","#c62828"];
-const OR=["Facebook / Instagram","Google","Indicação","WhatsApp direto","Site","Outro"];
-const MOT=["Achou caro","Parou de responder","Comprou com outro","Não conseguiu crédito","Desistiu","Outro"];
-const DEF={etapas:["Novo contato","Em conversa","Visita / agendado","Proposta","Fechou","Perdido"],equipe:[],meta:0,
-  modelos:[{t:"Primeiro contato",x:"Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo nosso anúncio. Como posso te ajudar?"},
-  {t:"Confirmar horário",x:"Oi {nome}! Passando para confirmar o nosso horário. Está tudo certo?"},
-  {t:"Retomar conversa",x:"Oi {nome}, tudo bem? Ainda tem interesse? Separei umas opções que combinam com o que você procura."},
-  {t:"Agradecer",x:"Muito obrigado pela confiança, {nome}! Qualquer coisa, é só chamar aqui."}]};
+const OR_BASE=["Facebook / Instagram","Google","Indicação","WhatsApp direto","Site","Outro"];
+/* ---------- Tipos de negócio: cada um traz etapas, campos e mensagens do seu jeito ---------- */
+const m=(t,x)=>({t,x});
+const RAMOS={
+  imobiliaria:{n:"Imobiliária / corretor",g:"Imóveis e obras",
+    etapas:["Novo contato","Em conversa","Visita marcada","Proposta","Vendeu / alugou","Perdido"],
+    int:"Imóvel que procura",intPh:"Ex.: casa de 2 quartos até R$ 350 mil",val:"Valor do imóvel (R$)",tags:"Ex.: quente, financiamento, FGTS",
+    mot:["Achou caro","Parou de responder","Comprou com outro","Não conseguiu crédito","Desistiu","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo imóvel do anúncio. Quer que eu te mande fotos e o valor?"),
+      m("Confirmar visita","Oi {nome}! Passando para confirmar a nossa visita ao imóvel. Está tudo certo?"),
+      m("Retomar conversa","Oi {nome}, tudo bem? Ainda procura imóvel? Separei umas opções que combinam com o que você me falou."),
+      m("Agradecer","Muito obrigado pela confiança, {nome}! Qualquer coisa, é só chamar aqui.")]},
+  construtora:{n:"Construtora / reformas",g:"Imóveis e obras",
+    etapas:["Novo contato","Em conversa","Visita técnica","Orçamento enviado","Contrato fechado","Perdido"],
+    int:"Obra que quer fazer",intPh:"Ex.: construir casa de 120 m² no terreno dele",val:"Valor da obra (R$)",tags:"Ex.: tem terreno, reforma, urgente",
+    mot:["Achou caro","Parou de responder","Fechou com outro","Sem dinheiro agora","Adiou a obra","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você quer fazer uma obra. Me conta um pouco: é construção ou reforma?"),
+      m("Marcar visita técnica","Oi {nome}! Podemos marcar uma visita para eu ver o local e te passar um orçamento certinho. Qual dia fica bom?"),
+      m("Cobrar orçamento","Oi {nome}, tudo bem? Conseguiu olhar o orçamento que mandei? Se quiser, ajusto alguma coisa."),
+      m("Agradecer","Muito obrigado pela confiança, {nome}! Vamos fazer uma obra caprichada.")]},
+  dentista:{n:"Dentista / clínica odontológica",g:"Saúde e beleza",
+    etapas:["Novo contato","Em conversa","Avaliação marcada","Plano de tratamento","Fechou tratamento","Perdido"],
+    int:"Tratamento que procura",intPh:"Ex.: implante, clareamento, aparelho",val:"Valor do tratamento (R$)",tags:"Ex.: dor, convênio, parcelar",
+    mot:["Achou caro","Parou de responder","Fechou com outro dentista","Medo do tratamento","Convênio não cobre","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo nosso anúncio. Quer marcar uma avaliação?"),
+      m("Confirmar consulta","Oi {nome}! Passando para confirmar a sua avaliação aqui na clínica. Está tudo certo?"),
+      m("Retomar conversa","Oi {nome}, tudo bem? Ainda quer fazer o tratamento? Temos horários livres essa semana."),
+      m("Agradecer","Obrigado pela confiança, {nome}! Qualquer dúvida sobre o tratamento, é só chamar aqui.")]},
+  saude:{n:"Clínica / estética / salão",g:"Saúde e beleza",
+    etapas:["Novo contato","Em conversa","Horário marcado","Pacote / orçamento","Fechou","Perdido"],
+    int:"Serviço que procura",intPh:"Ex.: limpeza de pele, botox, corte e escova",val:"Valor (R$)",tags:"Ex.: primeira vez, pacote, retorno",
+    mot:["Achou caro","Parou de responder","Foi em outro lugar","Não tinha horário","Desistiu","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo nosso anúncio. Quer agendar um horário?"),
+      m("Confirmar horário","Oi {nome}! Passando para confirmar o seu horário com a gente. Está tudo certo?"),
+      m("Retomar conversa","Oi {nome}, tudo bem? Abriram uns horários essa semana. Quer que eu reserve um para você?"),
+      m("Agradecer","Obrigado pela visita, {nome}! Esperamos você de novo.")]},
+  restaurante:{n:"Restaurante / pizzaria / delivery",g:"Comércio",
+    etapas:["Novo contato","Em conversa","Cardápio enviado","Reserva / encomenda","Pediu / fechou","Perdido"],
+    int:"O que quer pedir",intPh:"Ex.: 2 pizzas grandes, festa para 30 pessoas",val:"Valor do pedido (R$)",tags:"Ex.: cliente fiel, festa, delivery",
+    mot:["Achou caro","Parou de responder","Pediu em outro lugar","Demora na entrega","Fora da área de entrega","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}! Quer que eu te mande o cardápio?"),
+      m("Confirmar pedido","Oi {nome}! Seu pedido está confirmado. Já já sai daqui!"),
+      m("Chamar de volta","Oi {nome}, tudo bem? Hoje tem promoção aqui na {empresa}. Bora pedir?"),
+      m("Agradecer","Obrigado pelo pedido, {nome}! Esperamos que tenha gostado. Volte sempre!")],ext:["iFood / app de entrega"]},
+  loja:{n:"Loja / comércio",g:"Comércio",
+    etapas:["Novo contato","Em conversa","Orçamento enviado","Foi na loja / reservou","Comprou","Perdido"],
+    int:"Produto que procura",intPh:"Ex.: sofá de 3 lugares, tênis tamanho 40",val:"Valor da compra (R$)",tags:"Ex.: quente, parcelar, entrega",
+    mot:["Achou caro","Parou de responder","Comprou em outro lugar","Não tinha o produto","Desistiu","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo nosso anúncio. O que você está procurando?"),
+      m("Mandar orçamento","Oi {nome}! Segue o valor que te falei. Posso separar para você?"),
+      m("Retomar conversa","Oi {nome}, tudo bem? Ainda tem interesse? Chegaram novidades aqui na loja."),
+      m("Agradecer","Obrigado pela compra, {nome}! Qualquer coisa, é só chamar aqui.")],ext:["Passou na loja"]},
+  veiculos:{n:"Loja de carros / concessionária",g:"Comércio",
+    etapas:["Novo contato","Em conversa","Test-drive / visita","Proposta / financiamento","Vendeu","Perdido"],
+    int:"Carro que procura",intPh:"Ex.: SUV automático até R$ 90 mil",val:"Valor do carro (R$)",tags:"Ex.: troca, financiamento, à vista",
+    mot:["Achou caro","Parou de responder","Comprou em outra loja","Financiamento negado","Desistiu","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo carro do anúncio. Quer fotos e o valor?"),
+      m("Confirmar visita","Oi {nome}! Passando para confirmar sua visita para ver o carro. Está tudo certo?"),
+      m("Retomar conversa","Oi {nome}, tudo bem? Ainda procura carro? Chegaram umas opções que combinam com você."),
+      m("Agradecer","Parabéns pelo carro novo, {nome}! Qualquer coisa, é só chamar aqui.")]},
+  servicos:{n:"Prestador de serviço",g:"Serviços",
+    etapas:["Novo contato","Em conversa","Reunião / visita","Orçamento enviado","Fechou","Perdido"],
+    int:"Serviço que precisa",intPh:"Ex.: contabilidade da empresa, conserto do carro",val:"Valor do serviço (R$)",tags:"Ex.: urgente, empresa, recorrente",
+    mot:["Achou caro","Parou de responder","Fechou com outro","Não era o que precisava","Desistiu","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo nosso anúncio. Como posso te ajudar?"),
+      m("Confirmar horário","Oi {nome}! Passando para confirmar o nosso horário. Está tudo certo?"),
+      m("Cobrar orçamento","Oi {nome}, tudo bem? Conseguiu olhar o orçamento? Se tiver dúvida, é só falar."),
+      m("Agradecer","Muito obrigado pela confiança, {nome}! Qualquer coisa, é só chamar aqui.")]},
+  educacao:{n:"Academia / escola / curso",g:"Serviços",
+    etapas:["Novo contato","Em conversa","Aula experimental","Plano / proposta","Matriculou","Perdido"],
+    int:"O que quer fazer",intPh:"Ex.: musculação de manhã, curso de inglês",val:"Valor do plano (R$)",tags:"Ex.: plano anual, horário noite, criança",
+    mot:["Achou caro","Parou de responder","Foi para outro lugar","Horário não deu","Desistiu","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Quer marcar uma aula experimental de graça?"),
+      m("Confirmar aula","Oi {nome}! Passando para confirmar sua aula experimental. Está tudo certo?"),
+      m("Retomar conversa","Oi {nome}, tudo bem? Ainda pensa em começar? Essa semana tem condição especial para matrícula."),
+      m("Agradecer","Seja bem-vindo(a), {nome}! Qualquer dúvida, é só chamar aqui.")]},
+  outro:{n:"Outro tipo de negócio",g:"Outro",
+    etapas:["Novo contato","Em conversa","Visita / agendado","Proposta","Fechou","Perdido"],
+    int:"O que procura",intPh:"Ex.: o que o cliente quer comprar",val:"Valor (R$)",tags:"Ex.: quente, parcelar, urgente",
+    mot:["Achou caro","Parou de responder","Comprou com outro","Não conseguiu pagar","Desistiu","Outro"],
+    modelos:[m("Primeiro contato","Oi {nome}, tudo bem? Aqui é da {empresa}. Vi que você se interessou pelo nosso anúncio. Como posso te ajudar?"),
+      m("Confirmar horário","Oi {nome}! Passando para confirmar o nosso horário. Está tudo certo?"),
+      m("Retomar conversa","Oi {nome}, tudo bem? Ainda tem interesse? Separei umas opções que combinam com o que você procura."),
+      m("Agradecer","Muito obrigado pela confiança, {nome}! Qualquer coisa, é só chamar aqui.")]}
+};
+const R=()=>RAMOS[cfg.ramo]||RAMOS.outro;
+let OR=OR_BASE.slice(),MOT=RAMOS.outro.mot;
+const ramoOpts=sel=>{const gs=[...new Set(Object.values(RAMOS).map(r=>r.g))];
+  return gs.map(g=>`<optgroup label="${esc(g)}">`+Object.entries(RAMOS).filter(([,r])=>r.g===g).map(([k,r])=>`<option value="${k}"${k===sel?" selected":""}>${esc(r.n)}</option>`).join("")+`</optgroup>`).join("")};
+const cfgDoRamo=k=>{const r=RAMOS[k]||RAMOS.outro;return{ramo:RAMOS[k]?k:"outro",etapas:r.etapas.slice(),equipe:[],meta:0,modelos:r.modelos.map(x=>({...x}))}};
+const DEF=cfgDoRamo("outro");
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const brl=n=>"R$ "+Math.round(n||0).toLocaleString("pt-BR");
@@ -77,8 +161,12 @@ function msg(id,t,erro){const m=$(id);m.hidden=!t;m.textContent=t||"";m.classLis
 function waNum(t){let d=String(t||"").replace(/\D/g,"");if(d.length<10)return"";if(d.length<=11)d="55"+d;return d}
 function waLink(t,m){const n=waNum(t);return n?"https://wa.me/"+n+(m?"?text="+encodeURIComponent(m):""):""}
 const opts=(arr,sel)=>arr.map(o=>`<option${o===sel?" selected":""}>${esc(o)}</option>`).join("");
-function lerCfg(c){c=c||{};return{etapas:Array.isArray(c.etapas)&&c.etapas.length===6?c.etapas.map(String):DEF.etapas.slice(),equipe:Array.isArray(c.equipe)?c.equipe.map(String):[],meta:+c.meta||0,
-  modelos:Array.isArray(c.modelos)&&c.modelos.length?c.modelos.map(m=>({t:String(m.t||""),x:String(m.x||"")})):DEF.modelos.map(m=>({...m}))}}
+function lerCfg(c){c=c||{};const base=cfgDoRamo(c.ramo);return{ramo:base.ramo,etapas:Array.isArray(c.etapas)&&c.etapas.length===6?c.etapas.map(String):base.etapas,equipe:Array.isArray(c.equipe)?c.equipe.map(String):[],meta:+c.meta||0,
+  modelos:Array.isArray(c.modelos)&&c.modelos.length?c.modelos.map(m=>({t:String(m.t||""),x:String(m.x||"")})):base.modelos}}
+/* aplica o tipo de negócio na tela: campos, exemplos, origens e motivos */
+function aplicarRamo(){const r=R();OR=OR_BASE.slice(0,-1).concat(r.ext||[],["Outro"]);MOT=r.mot;
+  $("cIntL").firstChild.textContent=r.int;$("cInt").placeholder=r.intPh;$("cValL").firstChild.textContent=r.val;$("cTags").placeholder=r.tags;
+  $("ramoTxt").textContent=r.n}
 
 /* ---------- Login ---------- */
 function modoLogin(criar){modoCriar=criar;$("lTit").textContent=criar?"Criar conta":"Entrar";$("lBtn").textContent=criar?"Criar conta":"Entrar";
@@ -94,7 +182,11 @@ $("fLogin").addEventListener("submit",async e=>{e.preventDefault();const em=$("l
 
 /* ---------- Empresa ---------- */
 $("eCriar").onclick=async()=>{const n=$("eNome").value.trim();if(!n)return msg("eMsg","Digite o nome da empresa.",true);
-  try{const id=await store.criarEmpresa(n,eu.nome);ls.set("crmEmp",id);await iniciar()}catch(x){msg("eMsg",x.message,true)}};
+  const rk=$("eRamo").value;if(!rk)return msg("eMsg","Escolha o tipo de negócio.",true);
+  try{const id=await store.criarEmpresa(n,eu.nome);
+    try{await store.salvarEmpresa(id,n,cfgDoRamo(rk))}catch(_){}
+    ls.set("crmEmp",id);await iniciar()}catch(x){msg("eMsg",x.message,true)}};
+$("eRamo").innerHTML=`<option value="">Escolha...</option>`+ramoOpts("");
 $("eEntrar").onclick=async()=>{const c=$("eCod").value.trim();if(!c)return msg("eMsg","Digite o código de convite.",true);
   try{const id=await store.entrarEmpresa(c,eu.nome);ls.set("crmEmp",id);await iniciar()}catch(x){msg("eMsg",x.message,true)}};
 const sair=async()=>{parar();await store.sair();eu=null;leads=[];modoLogin(false);tela("telaLogin")};
@@ -117,7 +209,7 @@ async function abrirEmpresa(e){
     tela("telaBloq");return}
   $("selEmp").hidden=empresas.length<2;$("selEmp").innerHTML=empresas.map(x=>`<option value="${esc(x.id)}"${x.id===e.id?" selected":""}>${esc(x.nome)}</option>`).join("");
   $("quem").textContent=eu.nome+(admin?" (agência)":"");$("modoTxt").textContent=DEMO?"Modo demonstração: os dados ficam só neste aparelho.":"Conectado como "+eu.email;
-  tela("telaApp");fillSelects();render();await recarregar();
+  tela("telaApp");aplicarRamo();fillSelects();render();await recarregar();
   parar=store.ouvir(e.id,()=>{clearTimeout(window.__rt);window.__rt=setTimeout(recarregar,300)});
 }
 async function recarregar(){if(!emp)return;try{leads=await store.contatos(emp.id);aviso("")}catch(x){aviso("Não consegui ler os contatos: "+x.message)}render()}
@@ -126,7 +218,7 @@ $("bSair").onclick=()=>sair();
 /* ---------- Painel da agência ---------- */
 function listaAdm(){
   $("admLista").innerHTML=empresas.map(x=>{const on=x.ativo!==false;return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
-    <div style="min-width:0"><b>${esc(x.nome)}</b><div class="small">Código ${esc(x.codigo)} · <span style="color:${on?"var(--green)":"var(--red)"};font-weight:600">${on?"Liberada":"Bloqueada"}</span></div></div>
+    <div style="min-width:0"><b>${esc(x.nome)}</b><div class="small">${esc((RAMOS[x.config?.ramo]||RAMOS.outro).n)} · Código ${esc(x.codigo)} ·<span style="color:${on?"var(--green)":"var(--red)"};font-weight:600">${on?"Liberada":"Bloqueada"}</span></div></div>
     <button type="button" data-id="${esc(x.id)}" data-v="${on?"0":"1"}"${on?"":' class="pri"'}>${on?"Bloquear":"Liberar"}</button></div>`}).join("")||'<p class="small">Nenhuma empresa ainda.</p>'}
 $("admBtn").onclick=async()=>{try{empresas=await store.empresas()}catch(_){}listaAdm();$("dlgAdm").showModal()};
 $("admX").onclick=()=>$("dlgAdm").close();
@@ -175,11 +267,11 @@ function render(){
   $("hojeLista").innerHTML=hj.map(l=>`<span class="chip${l.proximo<h?" late":""}"><b>${esc(l.nome)}</b><span class="small">${l.proximo<h?"desde "+esc(fmtD(l.proximo)):"hoje"}</span><button type="button" data-ed="${esc(l.id)}">Abrir</button></span>`).join("");
   const reach=KEYS.slice(0,5).map((k,i)=>leads.filter(l=>(l.maxEt??KEYS.indexOf(l.etapa))>=i).length),m0=Math.max(1,reach[0]);
   $("rFunil").innerHTML=reach.map((n,i)=>`<div class="row"><span>${esc(cfg.etapas[i])}</span><span class="bar"><i style="width:${n/m0*100}%;${i===4?"background:var(--green)":""}"></i></span><span class="n">${n}${i?" · "+Math.round(n/m0*100)+"%":""}</span></div>`).join("");
-  const mx=Math.max(1,...OR.map(o=>leads.filter(l=>l.origem===o).length));
-  $("rOrig").innerHTML=OR.map(o=>{const n=leads.filter(l=>l.origem===o).length,f=leads.filter(l=>l.origem===o&&l.etapa==="fechou").length;
+  const ORS=[...new Set(OR.concat(leads.map(l=>l.origem).filter(Boolean)))],mx=Math.max(1,...ORS.map(o=>leads.filter(l=>l.origem===o).length));
+  $("rOrig").innerHTML=ORS.map(o=>{const n=leads.filter(l=>l.origem===o).length,f=leads.filter(l=>l.origem===o&&l.etapa==="fechou").length;
     return `<div class="row"><span>${esc(o)}</span><span class="bar"><i style="width:${n/mx*100}%"></i><i style="width:${f/mx*100}%"></i></span><span class="n">${n} · ${f}</span></div>`}).join("");
-  const per=leads.filter(l=>l.etapa==="perdido"),mp=Math.max(1,...MOT.map(m=>per.filter(l=>l.motivo===m).length));
-  $("rPerda").innerHTML=per.length?MOT.map(m=>{const n=per.filter(l=>l.motivo===m).length;return n?`<div class="row"><span>${esc(m)}</span><span class="bar"><i style="width:${n/mp*100}%;background:var(--red);opacity:.6"></i></span><span class="n">${n}</span></div>`:""}).join(""):`<p class="small">Nenhum contato perdido ainda.</p>`;
+  const per=leads.filter(l=>l.etapa==="perdido"),MOTS=[...new Set(MOT.concat(per.map(l=>l.motivo).filter(Boolean)))],mp=Math.max(1,...MOTS.map(m=>per.filter(l=>l.motivo===m).length));
+  $("rPerda").innerHTML=per.length?MOTS.map(m=>{const n=per.filter(l=>l.motivo===m).length;return n?`<div class="row"><span>${esc(m)}</span><span class="bar"><i style="width:${n/mp*100}%;background:var(--red);opacity:.6"></i></span><span class="n">${n}</span></div>`:""}).join(""):`<p class="small">Nenhum contato perdido ainda.</p>`;
   $("rResp").innerHTML=cfg.equipe.length?cfg.equipe.map(p=>{const v=leads.filter(l=>l.resp===p&&l.etapa==="fechou"&&(l.fechadoEm||"").slice(0,7)===mes);return `<div class="row"><span>${esc(p)}</span><span class="small">${v.length} venda${v.length===1?"":"s"}</span><span class="n v">${brl(v.reduce((s,l)=>s+(+l.valor||0),0))}</span></div>`}).join(""):`<p class="small">Cadastre a equipe em Ajustes para ver quem vende mais.</p>`;
 }
 
@@ -195,6 +287,7 @@ const histHTML=l=>(l.hist||[]).slice().reverse().map(e=>`<li><time>${esc(fmtT(e.
 function abrir(id){
   editId=id||null;const l=leads.find(x=>x.id===id)||{etapa:"novo",origem:OR[0]};
   $("dTit").textContent=id?l.nome:"Novo contato";
+  $("cOrig").innerHTML=opts(l.origem&&!OR.includes(l.origem)?OR.concat(l.origem):OR);$("cMot").innerHTML=opts(l.motivo&&!MOT.includes(l.motivo)?MOT.concat(l.motivo):MOT);
   $("cNome").value=l.nome||"";$("cTel").value=l.tel||"";$("cOrig").value=l.origem||OR[0];$("cInt").value=l.interesse||"";
   $("cEt").value=l.etapa||"novo";$("cVal").value=l.valor?String(l.valor).replace(".",","):"";$("cProx").value=l.proximo||"";
   $("cResp").value=l.resp||"";$("cTags").value=(l.tags||[]).join(", ");$("cObs").value=l.obs||"";$("cMot").value=l.motivo||MOT[0];
@@ -231,15 +324,19 @@ $("novoBtn").onclick=()=>abrir();
 $("cfgBtn").onclick=()=>{
   $("gCodBox").hidden=DEMO;$("gCod").textContent=emp.codigo||"";
   $("gNome").value=emp.nome;$("gEq").value=cfg.equipe.join(", ");$("gMeta").value=cfg.meta||"";
-  $("gEt").innerHTML=cfg.etapas.map((n,i)=>`<label>Etapa ${i+1}<input data-et="${i}" value="${esc(n)}" required></label>`).join("");
-  $("gMsg").innerHTML=[0,1,2,3,4].map(i=>{const m=cfg.modelos[i]||{t:"",x:""};return `<div class="two"><label>Nome do botão<input data-mt="${i}" value="${esc(m.t)}"></label><label>Mensagem<textarea data-mx="${i}" rows="2">${esc(m.x)}</textarea></label></div>`}).join("");
-  $("dlgCfg").showModal()};
+  $("gRamo").innerHTML=ramoOpts(cfg.ramo);$("gRamoAv").hidden=true;
+  pintarCfg(cfg.etapas,cfg.modelos);$("dlgCfg").showModal()};
+function pintarCfg(etapas,modelos){
+  $("gEt").innerHTML=etapas.map((n,i)=>`<label>Etapa ${i+1}<input data-et="${i}" value="${esc(n)}" required></label>`).join("");
+  $("gMsg").innerHTML=[0,1,2,3,4].map(i=>{const m=modelos[i]||{t:"",x:""};return `<div class="two"><label>Nome do botão<input data-mt="${i}" value="${esc(m.t)}"></label><label>Mensagem<textarea data-mx="${i}" rows="2">${esc(m.x)}</textarea></label></div>`}).join("")}
+$("gRamo").addEventListener("change",()=>{const b=cfgDoRamo($("gRamo").value);pintarCfg(b.etapas,b.modelos);$("gRamoAv").hidden=false});
 $("gCanc").onclick=()=>$("dlgCfg").close();
 $("frmCfg").addEventListener("submit",async e=>{e.preventDefault();
   const num=v=>parseFloat(String(v||"0").replace(/\./g,"").replace(",","."))||0;
-  cfg={etapas:[...document.querySelectorAll("[data-et]")].map((x,i)=>x.value.trim()||DEF.etapas[i]),equipe:$("gEq").value.split(",").map(s=>s.trim()).filter(Boolean).slice(0,20),meta:num($("gMeta").value),
+  const rk=RAMOS[$("gRamo").value]?$("gRamo").value:"outro";
+  cfg={ramo:rk,etapas:[...document.querySelectorAll("[data-et]")].map((x,i)=>x.value.trim()||RAMOS[rk].etapas[i]),equipe:$("gEq").value.split(",").map(s=>s.trim()).filter(Boolean).slice(0,20),meta:num($("gMeta").value),
     modelos:[0,1,2,3,4].map(i=>({t:document.querySelector(`[data-mt="${i}"]`).value.trim(),x:document.querySelector(`[data-mx="${i}"]`).value.trim()})).filter(m=>m.t&&m.x)};
-  emp.nome=$("gNome").value.trim()||emp.nome;emp.config=cfg;$("dlgCfg").close();fillSelects();render();
+  emp.nome=$("gNome").value.trim()||emp.nome;emp.config=cfg;$("dlgCfg").close();aplicarRamo();fillSelects();render();
   $("selEmp").innerHTML=empresas.map(x=>`<option value="${esc(x.id)}"${x.id===emp.id?" selected":""}>${esc(x.nome)}</option>`).join("");
   try{await store.salvarEmpresa(emp.id,emp.nome,cfg)}catch(x){aviso("Não consegui salvar os ajustes: "+x.message)}});
 
