@@ -87,6 +87,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </form>
 </section>
 
+<section class="porta" id="telaBloq" hidden>
+  <div class="arte"><div><h1>Acesso pausado</h1><p>O acesso desta empresa ao Nex CRM está pausado. Os contatos continuam guardados e voltam assim que o acesso for liberado.</p></div></div>
+  <form onsubmit="return false">
+    <h2 id="bNome">Sua empresa</h2>
+    <p style="margin:0">Para liberar, fale com a Nex Marketing.</p>
+    <a class="pri" id="bWa" target="_blank" rel="noopener" style="display:grid;place-items:center;min-height:48px;border-radius:10px;text-decoration:none;font-weight:600">Falar com a Nex no WhatsApp</a>
+    <select id="bSel" aria-label="Trocar de empresa" hidden style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px"></select>
+    <button type="button" class="link" id="bSair">Sair</button>
+  </form>
+</section>
+
 <div id="telaApp" hidden>
 <style>
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:8px}
@@ -104,6 +115,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </div>
   <div class="acts">
     <select id="selEmp" aria-label="Trocar de empresa" hidden></select>
+    <button id="admBtn" type="button" hidden>Empresas</button>
     <button id="cfgBtn" type="button">Ajustes</button>
     <button class="pri" id="novoBtn" type="button">+ Novo contato</button>
   </div>
@@ -281,6 +293,15 @@ dialog::backdrop{background:#0008}
     <p class="small" style="margin:0">Use {nome} para o nome do cliente e {empresa} para o nome da empresa.</p>
     <div id="gMsg" style="display:grid;gap:10px"></div>
     <div class="bt"><button type="button" id="gCanc">Cancelar</button><button class="pri" type="submit">Salvar ajustes</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAdm">
+  <form class="f" id="frmAdm" onsubmit="return false">
+    <h2>Empresas (só a agência vê)</h2>
+    <p class="small" style="margin:0;font-size:14px">Libere quem está pagando. Empresa bloqueada não vê nem cadastra contatos, mas nada é apagado.</p>
+    <div id="admLista" style="display:grid;gap:8px"></div>
+    <div class="bt"><button type="button" id="admX">Fechar</button></div>
   </form>
 </dialog>
 

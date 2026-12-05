@@ -32,7 +32,8 @@ const store=DEMO?(()=>{
     async esqueci(){return{msg:"No modo demonstração não há senha de verdade."}},
     async sair(){mem.user=null;save()},
     async ehAdmin(){return true},
-    async empresas(){return mem.empresas},
+    async empresas(){return mem.empresas.map(e=>({ativo:true,...e}))},
+    async setAtiva(id,v){const e=mem.empresas.find(x=>x.id===id);if(e){e.ativo=v;save()}},
     async criarEmpresa(nome){const e={id:uid(),nome,codigo:Math.random().toString(36).slice(2,8).toUpperCase(),config:{}};mem.empresas.push(e);save();return e.id},
     async entrarEmpresa(){throw new Error("No modo demonstração não existe código de convite.")},
     async salvarEmpresa(id,nome,config){const e=mem.empresas.find(x=>x.id===id);if(e){e.nome=nome;e.config=config;save()}},
@@ -55,7 +56,8 @@ const store=DEMO?(()=>{
     async esqueci(email){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});err(error);return{msg:"Se esse e-mail tiver conta, chega um link para criar senha nova."}},
     async sair(){await sb.auth.signOut()},
     async ehAdmin(){const u=await this.user();if(!u)return false;const {data}=await sb.from("admins").select("user_id").eq("user_id",u.id).maybeSingle();return!!data},
-    async empresas(){const {data,error}=await sb.from("empresas").select("id,nome,codigo,config").order("nome");err(error);return data||[]},
+    async empresas(){const {data,error}=await sb.from("empresas").select("id,nome,codigo,config,ativo,criado_em").order("nome");err(error);return data||[]},
+    async setAtiva(id,v){const {error}=await sb.rpc("liberar_empresa",{p_id:id,p_ativo:v});err(error)},
     async criarEmpresa(nome,meu){const {data,error}=await sb.rpc("criar_empresa",{p_nome:nome,p_meu_nome:meu});err(error);return data},
     async entrarEmpresa(cod,meu){const {data,error}=await sb.rpc("entrar_empresa",{p_codigo:cod,p_meu_nome:meu});err(error);return data},
     async salvarEmpresa(id,nome,config){const {error}=await sb.from("empresas").update({nome,config}).eq("id",id);err(error)},
@@ -69,7 +71,7 @@ const store=DEMO?(()=>{
 let eu=null,admin=false,empresas=[],emp=null,cfg=JSON.parse(JSON.stringify(DEF)),leads=[],parar=()=>{};
 let editId=null,delId=null,motId=null,dragId=null,modoCriar=false;
 const etN=k=>cfg.etapas[KEYS.indexOf(k)]||k;
-const tela=n=>["telaLogin","telaEmpresa","telaApp"].forEach(t=>$(t).hidden=t!==n);
+const tela=n=>["telaLogin","telaEmpresa","telaApp","telaBloq"].forEach(t=>$(t).hidden=t!==n);
 function aviso(t){const a=$("aviso");a.textContent=t||"";a.style.display=t?"block":"none"}
 function msg(id,t,erro){const m=$(id);m.hidden=!t;m.textContent=t||"";m.classList.toggle("err",!!erro)}
 function waNum(t){let d=String(t||"").replace(/\D/g,"");if(d.length<10)return"";if(d.length<=11)d="55"+d;return d}
@@ -107,12 +109,31 @@ async function iniciar(){
 }
 async function abrirEmpresa(e){
   parar();emp=e;ls.set("crmEmp",e.id);cfg=lerCfg(e.config);leads=[];
+  $("admBtn").hidden=!admin;
+  if(e.ativo===false&&!admin){
+    $("bNome").textContent=e.nome;
+    $("bWa").href="https://wa.me/"+(C.WHATS_AGENCIA||"5511995675872")+"?text="+encodeURIComponent("Oi! Quero liberar o Nex CRM da empresa "+e.nome+".");
+    $("bSel").hidden=empresas.length<2;$("bSel").innerHTML=empresas.map(x=>`<option value="${esc(x.id)}"${x.id===e.id?" selected":""}>${esc(x.nome)}</option>`).join("");
+    tela("telaBloq");return}
   $("selEmp").hidden=empresas.length<2;$("selEmp").innerHTML=empresas.map(x=>`<option value="${esc(x.id)}"${x.id===e.id?" selected":""}>${esc(x.nome)}</option>`).join("");
   $("quem").textContent=eu.nome+(admin?" (agência)":"");$("modoTxt").textContent=DEMO?"Modo demonstração: os dados ficam só neste aparelho.":"Conectado como "+eu.email;
   tela("telaApp");fillSelects();render();await recarregar();
   parar=store.ouvir(e.id,()=>{clearTimeout(window.__rt);window.__rt=setTimeout(recarregar,300)});
 }
 async function recarregar(){if(!emp)return;try{leads=await store.contatos(emp.id);aviso("")}catch(x){aviso("Não consegui ler os contatos: "+x.message)}render()}
+$("bSel").addEventListener("change",()=>{const e=empresas.find(x=>x.id===$("bSel").value);if(e)abrirEmpresa(e)});
+$("bSair").onclick=()=>sair();
+/* ---------- Painel da agência ---------- */
+function listaAdm(){
+  $("admLista").innerHTML=empresas.map(x=>{const on=x.ativo!==false;return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+    <div style="min-width:0"><b>${esc(x.nome)}</b><div class="small">Código ${esc(x.codigo)} · <span style="color:${on?"var(--green)":"var(--red)"};font-weight:600">${on?"Liberada":"Bloqueada"}</span></div></div>
+    <button type="button" data-id="${esc(x.id)}" data-v="${on?"0":"1"}"${on?"":' class="pri"'}>${on?"Bloquear":"Liberar"}</button></div>`}).join("")||'<p class="small">Nenhuma empresa ainda.</p>'}
+$("admBtn").onclick=async()=>{try{empresas=await store.empresas()}catch(_){}listaAdm();$("dlgAdm").showModal()};
+$("admX").onclick=()=>$("dlgAdm").close();
+$("admLista").addEventListener("click",async ev=>{const b=ev.target.closest("button[data-id]");if(!b)return;b.disabled=true;
+  try{await store.setAtiva(b.dataset.id,b.dataset.v==="1");empresas=await store.empresas();const e=empresas.find(x=>x.id===emp?.id);if(e)emp.ativo=e.ativo;listaAdm()}
+  catch(x){b.disabled=false;alertaAdm(x.message)}});
+function alertaAdm(t){const d=document.createElement("p");d.className="small";d.style.color="var(--red)";d.textContent="Não consegui mudar: "+t;$("admLista").prepend(d)}
 $("selEmp").addEventListener("change",()=>{const e=empresas.find(x=>x.id===$("selEmp").value);if(e)abrirEmpresa(e)});
 window.addEventListener("focus",()=>{if(emp&&!DEMO)recarregar()});
 
