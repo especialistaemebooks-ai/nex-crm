@@ -534,7 +534,7 @@ function fimGesto(e){const p=ptrs.get(e.pointerId)||pos(e);ptrs.delete(e.pointer
  gesto=null;const x=wx(p.X),z=wz(p.Y);
  if(g.tipo==='desenho'&&temp){const t=temp;temp=null;
   if(t.rect){const r=normR(t);if(r.w>=.3&&r.d>=.3){if(tool==='comodo')mudar(()=>{const n=sugNome(r);const c={id:uid(),nome:n,x:r.x,z:r.z,w:r.w,d:r.d,cor:corPorNome(n)};pav().comodos.push(c);sel={k:'comodo',id:c.id}});else mudar(()=>{const e2={id:uid(),x:r.x,z:r.z,w:r.w,d:r.d,dir:r.d>=r.w?'N':'L'};pav().escadas.push(e2);sel={k:'escada',id:e2.id}});abrirAba('item');painelItem()}}
-  else{const L=Math.hypot(t.x2-t.x1,t.z2-t.z1);if(L>=.2){mudar(()=>{const o={id:uid(),x1:t.x1,z1:t.z1,x2:t.x2,z2:t.z2};if(tool==='parede'){o.esp=.14;pav().paredes.push(o);sel={k:'parede',id:o.id}}else if(tool==='viga'){o.b=.14;o.h=Math.max(.3,Math.ceil(L/10/.05)*.05);o.vao=r3(L);o.nome='V'+(pav().vigas.length+1);pav().vigas.push(o);sel={k:'viga',id:o.id}}else{pav().cotas.push(o);sel={k:'cota',id:o.id}}});painelItem()}}
+  else{const L=Math.hypot(t.x2-t.x1,t.z2-t.z1);if(L>=.2){mudar(()=>{const o={id:uid(),x1:t.x1,z1:t.z1,x2:t.x2,z2:t.z2};if(tool==='parede'){o.esp=.14;tirarVaos(pav(),o);pav().paredes.push(o);sel={k:'parede',id:o.id}}else if(tool==='viga'){o.b=.14;o.h=Math.max(.3,Math.ceil(L/10/.05)*.05);o.vao=r3(L);o.nome='V'+(pav().vigas.length+1);pav().vigas.push(o);sel={k:'viga',id:o.id}}else{pav().cotas.push(o);sel={k:'cota',id:o.id}}});painelItem()}}
   pedir();return}
  if(g.tipo==='toque'){const [ix,iz]=imantar(x,z);
   if(ABERT[tool]){let a;marcar();a=colocarAbertura(pav(),tool,x,z,ABERT[tool].w,Math.max(.6,24/V.s));if(a){sel={k:'abert',id:a.id};mudou();abrirAba('item');painelItem()}else{hist.pop();btnHist();aviso('Toque em cima de uma parede para colocar '+(tool==='porta'?'a porta':tool==='janela'?'a janela':tool==='portao'?'o portão':'a passagem')+'.')}}
@@ -560,6 +560,16 @@ function girarSel(){const o=selObj();if(!o)return;mudar(()=>{if(sel.k==='movel')
 
 function apagarLinha(){const o=sel;if(!o||o.k!=='linha')return;mudar(()=>{const a=o.hor?novaAbert('vao',o.a,o.lk,o.b,o.lk):novaAbert('vao',o.lk,o.a,o.lk,o.b);pav().aberturas.push(a)});sel=null;painelItem()}
 function aberturaNaLinha(tipo){const o=sel;if(!o||o.k!=='linha')return;marcar();const a=colocarAbertura(pav(),tipo,o.px,o.pz,ABERT[tipo].w,.5);if(a){sel={k:'abert',id:a.id}}mudou();painelItem()}
+
+// parede nova por cima de uma passagem (linha pontilhada): a passagem sai daquele trecho
+function tirarVaos(pv,w){const hor=Math.abs(w.z1-w.z2)<.02,ver=Math.abs(w.x1-w.x2)<.02;if(!hor&&!ver)return;
+ const k=hor?w.z1:w.x1,a=Math.min(hor?w.x1:w.z1,hor?w.x2:w.z2),b=Math.max(hor?w.x1:w.z1,hor?w.x2:w.z2);const novas=[];
+ pv.aberturas=pv.aberturas.filter(v=>{if(v.tipo!=='vao')return true;const vh=Math.abs(v.z1-v.z2)<EPS,vv=Math.abs(v.x1-v.x2)<EPS;
+  if(hor?!(vh&&Math.abs(v.z1-k)<.05):!(vv&&Math.abs(v.x1-k)<.05))return true;
+  const v0=hor?v.x1:v.z1,v1=hor?v.x2:v.z2;if(Math.min(v1,b)<=Math.max(v0,a)+EPS)return true;
+  if(a>v0+.05)novas.push(hor?novaAbert('vao',v0,k,a,k):novaAbert('vao',k,v0,k,a));
+  if(b<v1-.05)novas.push(hor?novaAbert('vao',b,k,v1,k):novaAbert('vao',k,b,k,v1));return false});
+ pv.aberturas.push(...novas)}
 
 // ================= ferramentas e painéis =================
 let dicaExtra='';
