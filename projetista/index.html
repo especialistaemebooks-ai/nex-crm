@@ -984,7 +984,7 @@ async function prepararMic(){try{if(!window.claude||!window.claude.use)return;DI
 const EM_CLAUDE=!!(window.claude&&window.claude.use);
 let pedidoInstalar=null;
 if(!EM_CLAUDE){const t=document.querySelector('#tabs [data-t=ia]');if(t)t.style.display='none';
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(()=>{});{let rec=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rec)return;rec=true;location.reload()})}
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;const b=$('#bInst');b.style.display='inline-flex';$('#bInstT').textContent='Instalar app';b.onclick=async()=>{pedidoInstalar.prompt();const r=await pedidoInstalar.userChoice;if(r.outcome==='accepted')b.style.display='none'}});}
 // ================= app no computador =================
 function desenharIcone(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#2b4a7a';x.beginPath();x.roundRect?x.roundRect(8,8,240,240,52):x.rect(8,8,240,240);x.fill();
