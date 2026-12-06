@@ -563,6 +563,7 @@ function moverLinha(ini,d){const pv=pav();const E=.02,k0=ini.lk,a=ini.a,b=ini.b;
   pv.aberturas.forEach(o=>{if(ini.hor?(Math.abs(o.z1-k0)<E&&Math.abs(o.z2-k0)<E&&Math.min(o.x1,o.x2)>=a-E&&Math.max(o.x1,o.x2)<=b+E):(Math.abs(o.x1-k0)<E&&Math.abs(o.x2-k0)<E&&Math.min(o.z1,o.z2)>=a-E&&Math.max(o.z1,o.z2)<=b+E))ab.push(o.id)});
   gesto.lin={cs,ab}}
  let k=Math.round((k0+d)/.05)*.05;
+ {const ids=gesto.lin.cs.map(r=>r.id),tol=14/V.s;let best=null;pv.comodos.forEach(c=>{if(ids.includes(c.id))return;(ini.hor?[c.z,c.z+c.d]:[c.x,c.x+c.w]).forEach(v=>{const dd=Math.abs(v-(k0+d));if(dd<tol&&(best===null||dd<Math.abs(best-(k0+d))))best=v})});if(best!==null)k=best}
  gesto.lin.cs.forEach(r=>{if(r.lado==='ini')k=Math.min(k,r.f-.3);else k=Math.max(k,r.o+.3)});k=r3(k);
  gesto.lin.cs.forEach(r=>{const c=pv.comodos.find(o=>o.id===r.id);if(!c)return;if(ini.hor){if(r.lado==='ini'){c.z=k;c.d=r3(r.f-k)}else c.d=r3(k-r.o)}else{if(r.lado==='ini'){c.x=k;c.w=r3(r.f-k)}else c.w=r3(k-r.o)}});
  gesto.lin.ab.forEach(id=>{const o=pv.aberturas.find(q=>q.id===id);if(!o)return;if(ini.hor){o.z1=o.z2=k}else{o.x1=o.x2=k}});
