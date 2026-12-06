@@ -533,8 +533,8 @@ function fimGesto(e){const p=ptrs.get(e.pointerId)||pos(e);ptrs.delete(e.pointer
  if(g.tipo==='pinca'){if(ptrs.size===0)gesto=null;return}
  gesto=null;const x=wx(p.X),z=wz(p.Y);
  if(g.tipo==='desenho'&&temp){const t=temp;temp=null;
-  if(t.rect){const r=normR(t);if(r.w>=.3&&r.d>=.3){if(tool==='comodo')mudar(()=>{const n=sugNome(r);const c={id:uid(),nome:n,x:r.x,z:r.z,w:r.w,d:r.d,cor:corPorNome(n)};pav().comodos.push(c);sel={k:'comodo',id:c.id}});else mudar(()=>{const e2={id:uid(),x:r.x,z:r.z,w:r.w,d:r.d,dir:r.d>=r.w?'N':'L'};pav().escadas.push(e2);sel={k:'escada',id:e2.id}});abrirAba('item');painelItem()}}
-  else{const L=Math.hypot(t.x2-t.x1,t.z2-t.z1);if(L>=.2){mudar(()=>{const o={id:uid(),x1:t.x1,z1:t.z1,x2:t.x2,z2:t.z2};if(tool==='parede'){o.esp=.14;tirarVaos(pav(),o);pav().paredes.push(o);sel={k:'parede',id:o.id}}else if(tool==='viga'){o.b=.14;o.h=Math.max(.3,Math.ceil(L/10/.05)*.05);o.vao=r3(L);o.nome='V'+(pav().vigas.length+1);pav().vigas.push(o);sel={k:'viga',id:o.id}}else{pav().cotas.push(o);sel={k:'cota',id:o.id}}});painelItem()}}
+  if(t.rect){const r=normR(t);if(r.w>=.3&&r.d>=.3){if(tool==='comodo')mudar(()=>{const n=sugNome(r);const c={id:uid(),nome:n,x:r.x,z:r.z,w:r.w,d:r.d,cor:corPorNome(n)};pav().comodos.push(c);sel={k:'comodo',id:c.id}});else mudar(()=>{const e2={id:uid(),x:r.x,z:r.z,w:r.w,d:r.d,dir:r.d>=r.w?'N':'L'};pav().escadas.push(e2);sel={k:'escada',id:e2.id}});abrirAba('item');painelItem()}else sair()}
+  else{const L=Math.hypot(t.x2-t.x1,t.z2-t.z1);if(L>=.2){mudar(()=>{const o={id:uid(),x1:t.x1,z1:t.z1,x2:t.x2,z2:t.z2};if(tool==='parede'){o.esp=.14;tirarVaos(pav(),o);pav().paredes.push(o);sel={k:'parede',id:o.id}}else if(tool==='viga'){o.b=.14;o.h=Math.max(.3,Math.ceil(L/10/.05)*.05);o.vao=r3(L);o.nome='V'+(pav().vigas.length+1);pav().vigas.push(o);sel={k:'viga',id:o.id}}else{pav().cotas.push(o);sel={k:'cota',id:o.id}}});painelItem()}else sair()}
   pedir();return}
  if(g.tipo==='toque'){const [ix,iz]=imantar(x,z);
   if(ABERT[tool]){let a;marcar();a=colocarAbertura(pav(),tool,x,z,ABERT[tool].w,Math.max(.6,24/V.s));if(a){sel={k:'abert',id:a.id};mudou();abrirAba('item');painelItem()}else{hist.pop();btnHist();aviso('Toque em cima de uma parede para colocar '+(tool==='porta'?'a porta':tool==='janela'?'a janela':tool==='portao'?'o portão':'a passagem')+'.')}}
@@ -570,6 +570,9 @@ function tirarVaos(pv,w){const hor=Math.abs(w.z1-w.z2)<.02,ver=Math.abs(w.x1-w.x
   if(a>v0+.05)novas.push(hor?novaAbert('vao',v0,k,a,k):novaAbert('vao',k,v0,k,a));
   if(b<v1-.05)novas.push(hor?novaAbert('vao',b,k,v1,k):novaAbert('vao',k,b,k,v1));return false});
  pv.aberturas.push(...novas)}
+
+// clique sem arrastar com ferramenta de desenho: solta a seleção e volta para Selecionar
+function sair(){temp=null;sel=null;ferramenta('sel');painelItem();pedir()}
 
 // ================= ferramentas e painéis =================
 let dicaExtra='';
